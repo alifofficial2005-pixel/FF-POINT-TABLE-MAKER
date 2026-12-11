@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Fire Point Table & MVP Maker</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #080c16;
+      --card: #11192c;
+      --border: #233152;
+      --neon: #00f5d4;
+      --gold: #ffd166;
+      --text: #f0f6fc;
+      --muted: #8b9bb4;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .app-wrap {
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .header {
+      text-align: center;
+      padding: 8px 0;
+    }
+    .header h1 {
+      font-size: 1.4rem;
+      background: linear-gradient(90deg, #00f5d4, #00bbf9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      color: var(--neon);
+      margin-bottom: 12px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .squad-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .squad-form input {
+      flex: 1;
+      min-width: 130px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .btn {
+      background: var(--neon);
+      color: #041014;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn-next {
+      background: var(--gold);
+      color: #1a1400;
+    }
+    .btn-reset {
+      background: #233152;
+      color: var(--text);
+    }
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .tag-badge {
+      background: rgba(0, 245, 212, 0.12);
+      border: 1px solid rgba(0, 245, 212, 0.3);
+      color: var(--neon);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+    }
+    .upload-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .compact-upload {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #17223b;
+      border: 1px dashed var(--neon);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .compact-upload svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--neon);
+    }
+    #ssInput {
+      display: none;
+    }
+    #status {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .mvp-box {
+      display: none;
+      background: linear-gradient(135deg, rgba(255, 209, 102, 0.15), rgba(17, 25, 44, 0.96));
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px 16px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .mvp-box.overall {
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.14), rgba(17, 25, 44, 0.96));
+      border-color: var(--neon);
+    }
+    .mvp-label {
+      font-size: 0.75rem;
+      color: var(--gold);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .mvp-box.overall .mvp-label {
+      color: var(--neon);
+    }
+    .mvp-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .mvp-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .mvp-kills {
+      background: var(--gold);
+      color: #1a1400;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .mvp-box.overall .mvp-kills {
+      background: var(--neon);
+      color: #041014;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-top: 6px;
+    }
+    th, td {
+      padding: 9px 7px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--neon);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+    td:nth-child(2), th:nth-child(2) {
+      text-align: left;
+    }
+    .muted {
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-wrap">
+  <div class="header">
+    <h1 id="matchTitle">ম্যাচ ১ - রেজাল্ট আপলোড করুন</h1>
+  </div>
+
+  <!-- স্কোয়াড ট্যাগ সেটআপ -->
+  <div class="card">
+    <div class="card-title">স্কোয়াড ও ট্যাগ যুক্ত করুন</div>
+    <div class="squad-form">
+      <input type="text" id="tagInput" placeholder="ট্যাগ (যেমন: BXL)">
+      <input type="text" id="teamNameInput" placeholder="টিমের নাম (যেমন: BXL UNITED)">
+      <button class="btn" onclick="addSquad()">যোগ করুন</button>
+    </div>
+    <div class="tag-list" id="tagList"></div>
+  </div>
+
+  <!-- ছোট আপলোড বার ও ম্যাচ কন্ট্রোল -->
+  <div class="card">
+    <div class="upload-bar">
+      <label for="ssInput" class="compact-upload">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 4h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/>
+        </svg>
+        <span>স্ক্রিনশট</span>
+      </label>
+      <input id="ssInput" type="file" accept="image/*">
+      <button class="btn btn-next" onclick="nextMatch()">পরের ম্যাচ</button>
+      <button class="btn btn-reset" onclick="resetTournament()">রিসেট</button>
+    </div>
+    <p id="status" style="margin-top: 10px;">রেডি — স্ক্রিনশট সিলেক্ট করুন</p>
+  </div>
+
+  <!-- বর্তমান ম্যাচের MVP কার্ড -->
+  <div class="card mvp-box" id="matchMvpBox">
+    <div>
+      <div class="mvp-label" id="matchMvpLabel">ম্যাচ ১ MVP</div>
+      <div class="mvp-name" id="matchMvpName">-</div>
+      <div class="mvp-sub" id="matchMvpTeam">টিম: -</div>
+    </div>
+    <div class="mvp-kills" id="matchMvpKills">0 KILLS</div>
+  </div>
+
+  <!-- বর্তমান ম্যাচের পয়েন্ট টেবিল -->
+  <div class="card">
+    <div class="card-title" id="matchTableTitle">ম্যাচ ১ পয়েন্ট টেবিল</div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>টিম</th>
+          <th>র‍্যাঙ্ক</th>
+          <th>কিল</th>
+          <th>মোট</th>
+        </tr>
+      </thead>
+      <tbody id="matchBody">
+        <tr><td colspan="5" class="muted">এখনো কোনো ডেটা নেই</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ওভারঅল টুর্নামেন্ট MVP কার্ড -->
+  <div class="card mvp-box overall" id="overallMvpBox">
+    <div>
+      <div class="mvp-label">★ ওভারঅল টুর্নামেন্ট MVP</div>
+      <div class="mvp-name" id="overallMvpName">-</div>
+      <div class="mvp-sub" id="overallMvpTeam">টিম: -</div>
+    </div>
+    <div class="mvp-kills" id="overallMvpKills">0 KILLS</div>
+  </div>
+
+  <!-- ওভারঅল পয়েন্ট টেবিল -->
+  <div class="card">
+    <div class="card-title">ওভারঅল পয়েন্ট টেবিল (সব ম্যাচ)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>টিম</th>
+          <th>ম্যাচ</th>
+          <th>মোট কিল</th>
+          <th>মোট পয়েন্ট</th>
+        </tr>
+      </thead>
+      <tbody id="overallBody">
+        <tr><td colspan="5" class="muted">এখনো কোনো ডেটা নেই</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  let currentMatch = 1;
+  let squadMap = { "BXL": "BXL UNITED" };
+  const matches = {}; // matchNum -> { teams: [...], mvp: {...}, players: [...] }
+
+  const placementPoints = {
+    1: 12, 2: 9, 3: 8, 4: 7, 5: 6,
+    6: 5, 7: 4, 8: 3, 9: 2, 10: 1
+  };
+
+  function renderTags() {
+    const tagList = document.getElementById('tagList');
+    tagList.innerHTML = '';
+    Object.entries(squadMap).forEach(([tag, name]) => {
+      const badge = document.createElement('span');
+      badge.className = 'tag-badge';
+      badge.textContent = `${tag} → ${name}`;
+      tagList.appendChild(badge);
+    });
+  }
+  renderTags();
+
+  function addSquad() {
+    const tag = document.getElementById('tagInput').value.trim().toUpperCase();
+    const name = document.getElementById('teamNameInput').value.trim();
+    if (!tag || !name) return;
+    squadMap[tag] = name;
+    document.getElementById('tagInput').value = '';
+    document.getElementById('teamNameInput').value = '';
+    renderTags();
+    recalculateAllMatches();
+  }
+
+  function resolveTeam(playerName) {
+    const upper = playerName.toUpperCase();
+    for (const [tag, fullName] of Object.entries(squadMap)) {
+      if (upper.startsWith(tag)) return fullName;
+    }
+    const prefix = upper.split(/[\s._-]+/)[0];
+    return prefix || 'UNKNOWN';
+  }
+
+  function parsePlayersFromOCR(rawText) {
+    const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+    const players = [];
+
+    lines.forEach(line => {
+      const match = line.match(/^(?:#?(\d+)\s+)?([A-Za-z0-9._-]+(?:\s+[A-Za-z0-9._-]+)?)\s+(\d+)\s*(?:Elim|Kill)?/i);
+      if (match) {
+        const rank = match[1] ? parseInt(match[1], 10) : null;
+        const name = match[2].trim();
+        const kills = parseInt(match[3], 10);
+        players.push({ rank, name, kills });
+      }
+    });
+
+    return players;
+  }
+
+  function buildMatchData(players) {
+    const teamMap = {};
+    let rankFallback = 1;
+    let mvp = null;
+
+    players.forEach(p => {
+      const teamName = resolveTeam(p.name);
+      if (!teamMap[teamName]) {
+        teamMap[teamName] = {
+          name: teamName,
+          rank: p.rank || rankFallback++,
+          kills: 0,
+          posPts: 0,
+          total: 0
+        };
+      }
+      teamMap[teamName].kills += p.kills;
+
+      if (!mvp || p.kills > mvp.kills) {
+        mvp = { name: p.name, team: teamName, kills: p.kills };
+      }
+    });
+
+    const teams = Object.values(teamMap).map(t => {
+      const posPts = placementPoints[t.rank] || 0;
+      return { ...t, posPts, total: posPts + t.kills };
+    }).sort((a, b) => b.total - a.total || b.kills - a.kills);
+
+    return { teams, mvp, players };
+  }
+
+  function recalculateAllMatches() {
+    Object.keys(matches).forEach(mNum => {
+      matches[mNum] = buildMatchData(matches[mNum].players);
+    });
+    renderCurrentMatch();
+    renderOverall();
+  }
+
+  function renderCurrentMatch() {
+    document.getElementById('matchTitle').textContent = `ম্যাচ ${currentMatch} - রেজাল্ট আপলোড করুন`;
+    document.getElementById('matchTableTitle').textContent = `ম্যাচ ${currentMatch} পয়েন্ট টেবিল`;
+    document.getElementById('matchMvpLabel').textContent = `ম্যাচ ${currentMatch} MVP`;
+
+    const currentData = matches[currentMatch];
+    const matchBody = document.getElementById('matchBody');
+    const matchMvpBox = document.getElementById('matchMvpBox');
+
+    if (!currentData || currentData.teams.length === 0) {
+      matchBody.innerHTML = '<tr><td colspan="5" class="muted">এই ম্যাচের ডেটা নেই</td></tr>';
+      matchMvpBox.style.display = 'none';
+      return;
+    }
+
+    matchBody.innerHTML = '';
+    currentData.teams.forEach((t, idx) => {
+      matchBody.innerHTML += `
+        <tr>
+          <td>#${idx + 1}</td>
+          <td>${t.name}</td>
+          <td>${t.posPts}</td>
+          <td>${t.kills}</td>
+          <td><strong>${t.total}</strong></td>
+        </tr>
+      `;
+    });
+
+    if (currentData.mvp && currentData.mvp.kills >= 0) {
+      matchMvpBox.style.display = 'flex';
+      document.getElementById('matchMvpName').textContent = currentData.mvp.name;
+      document.getElementById('matchMvpTeam').textContent = `টিম: ${currentData.mvp.team}`;
+      document.getElementById('matchMvpKills').textContent = `${currentData.mvp.kills} KILLS`;
+    } else {
+      matchMvpBox.style.display = 'none';
+    }
+  }
+
+  function renderOverall() {
+    const overallTeamMap = {};
+    const overallPlayerMap = {};
+
+    Object.values(matches).forEach(m => {
+      m.teams.forEach(t => {
+        if (!overallTeamMap[t.name]) {
+          overallTeamMap[t.name] = { name: t.name, played: 0, kills: 0, points: 0 };
+        }
+        overallTeamMap[t.name].played += 1;
+        overallTeamMap[t.name].kills += t.kills;
+        overallTeamMap[t.name].points += t.total;
+      });
+
+      m.players.forEach(p => {
+        const teamName = resolveTeam(p.name);
+        const key = `${teamName}__${p.name.toUpperCase()}`;
+        if (!overallPlayerMap[key]) {
+          overallPlayerMap[key] = { name: p.name, team: teamName, kills: 0 };
+        }
+        overallPlayerMap[key].kills += p.kills;
+      });
+    });
+
+    const overallTeams = Object.values(overallTeamMap)
+      .sort((a, b) => b.points - a.points || b.kills - a.kills);
+
+    const overallBody = document.getElementById('overallBody');
+    if (overallTeams.length === 0) {
+      overallBody.innerHTML = '<tr><td colspan="5" class="muted">এখনো কোনো ডেটা নেই</td></tr>';
+    } else {
+      overallBody.innerHTML = '';
+      overallTeams.forEach((t, idx) => {
+        overallBody.innerHTML += `
+          <tr>
+            <td>#${idx + 1}</td>
+            <td>${t.name}</td>
+            <td>${t.played}</td>
+            <td>${t.kills}</td>
+            <td><strong>${t.points}</strong></td>
+          </tr>
+        `;
+      });
+    }
+
+    const topPlayer = Object.values(overallPlayerMap).sort((a, b) => b.kills - a.kills)[0];
+    const overallMvpBox = document.getElementById('overallMvpBox');
+    if (topPlayer && topPlayer.kills > 0) {
+      overallMvpBox.style.display = 'flex';
+      document.getElementById('overallMvpName').textContent = topPlayer.name;
+      document.getElementById('overallMvpTeam').textContent = `টিম: ${topPlayer.team}`;
+      document.getElementById('overallMvpKills').textContent = `${topPlayer.kills} KILLS`;
+    } else {
+      overallMvpBox.style.display = 'none';
+    }
+  }
+
+  document.getElementById('ssInput').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const statusEl = document.getElementById('status');
+    statusEl.textContent = `ম্যাচ ${currentMatch} স্ক্যান হচ্ছে...`;
+
+    try {
+      const { data } = await Tesseract.recognize(file, 'eng');
+      const players = parsePlayersFromOCR(data.text);
+      matches[currentMatch] = buildMatchData(players);
+      renderCurrentMatch();
+      renderOverall();
+      statusEl.textContent = `ম্যাচ ${currentMatch} আপডেট হয়েছে`;
+    } catch (err) {
+      statusEl.textContent = 'স্ক্যান করতে সমস্যা হয়েছে, আবার চেষ্টা করুন';
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  function nextMatch() {
+    currentMatch += 1;
+    renderCurrentMatch();
+    document.getElementById('status').textContent = `ম্যাচ ${currentMatch} এর স্ক্রিনশট দিন`;
+  }
+
+  function resetTournament() {
+    currentMatch = 1;
+    Object.keys(matches).forEach(k => delete matches[k]);
+    renderCurrentMatch();
+    renderOverall();
+    document.getElementById('status').textContent = 'রিসেট হয়েছে — ম্যাচ ১ দিয়ে শুরু করুন';
+  }
+</script>
+
+</body>
+</html>
